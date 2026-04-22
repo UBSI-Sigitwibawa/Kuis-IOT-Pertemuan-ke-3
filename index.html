@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kuis ADC pada Sensor IoT – Pertemuan ke-3</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --navy:   #0d1f3c;
+    --blue:   #1a56db;
+    --cyan:   #06b6d4;
+    --green:  #10b981;
+    --red:    #ef4444;
+    --amber:  #f59e0b;
+    --light:  #f0f4ff;
+    --border: #dde3f0;
+    --text:   #1a2340;
+    --muted:  #64748b;
+    --white:  #ffffff;
+    --card-shadow: 0 20px 60px rgba(13,31,60,0.18), 0 4px 16px rgba(13,31,60,0.10);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--navy);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 40px 16px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -20%;
+    left: -10%;
+    width: 70vw;
+    height: 70vw;
+    background: radial-gradient(circle, rgba(26,86,219,0.18) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -20%;
+    right: -10%;
+    width: 60vw;
+    height: 60vw;
+    background: radial-gradient(circle, rgba(6,182,212,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--white);
+    border-radius: 24px;
+    width: 100%;
+    max-width: 620px;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+    position: relative;
+    z-index: 1;
+    animation: slideUp 0.5s cubic-bezier(.22,1,.36,1) both;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(40px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── HEADER ── */
+  .card-header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
+    padding: 36px 36px 32px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .card-header::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 180px; height: 180px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+  }
+  .card-header::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; left: -30px;
+    width: 220px; height: 220px;
+    border-radius: 50%;
+    background: rgba(6,182,212,0.10);
+  }
+  .badge {
+    display: inline-block;
+    padding: 5px 16px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    position: relative; z-index: 1;
+  }
+  .header-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px;
+    font-weight: 900;
+    color: #fff;
+    line-height: 1.15;
+    letter-spacing: -0.5px;
+    position: relative; z-index: 1;
+  }
+  .header-sub {
+    color: rgba(255,255,255,0.65);
+    font-size: 13px;
+    margin-top: 10px;
+    position: relative; z-index: 1;
+  }
+  .score-display {
+    font-family: 'Syne', sans-serif;
+    font-size: 72px;
+    font-weight: 900;
+    color: #fff;
+    line-height: 1;
+    letter-spacing: -3px;
+    position: relative; z-index: 1;
+  }
+  .grade-pill {
+    display: inline-block;
+    padding: 7px 24px;
+    border-radius: 999px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+    margin-top: 10px;
+    position: relative; z-index: 1;
+  }
+
+  /* ── SECTIONS ── */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* ── FORM ── */
+  .form-body { padding: 28px 36px 32px; }
+  .form-section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--navy);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  .field { margin-bottom: 18px; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 7px;
+  }
+  .field input {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    color: var(--text);
+    background: var(--light);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .field input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(26,86,219,0.12);
+    background: #fff;
+  }
+  .field input.error { border-color: var(--red); background: #fff5f5; }
+  .error-msg { font-size: 12px; color: var(--red); margin-top: 5px; display: none; }
+  .error-msg.show { display: block; }
+
+  .info-banner {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 12px;
+    padding: 13px 16px;
+    font-size: 13px;
+    color: #1d4ed8;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .btn-primary {
+    display: block;
+    width: 100%;
+    padding: 15px;
+    background: linear-gradient(135deg, var(--navy), var(--blue));
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 20px rgba(26,86,219,0.3);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(26,86,219,0.4); }
+  .btn-primary:active { transform: translateY(0); }
+
+  /* ── QUIZ ── */
+  .quiz-topbar {
+    padding: 14px 24px;
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .quiz-name { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .quiz-counter {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--blue);
+  }
+  .progress-wrap {
+    height: 5px;
+    background: var(--border);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue), var(--cyan));
+    border-radius: 999px;
+    transition: width 0.5s cubic-bezier(.22,1,.36,1);
+    width: 0%;
+  }
+
+  .quiz-body { padding: 28px 28px 8px; }
+  .q-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: #94a3b8;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .q-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.55;
+    margin-bottom: 24px;
+  }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .opt {
+    padding: 13px 18px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.2s, background 0.2s, color 0.2s, transform 0.15s;
+    line-height: 1.5;
+  }
+  .opt:hover:not([disabled]) { border-color: var(--blue); background: #eff6ff; transform: translateX(3px); }
+  .opt.selected { border-color: var(--blue); background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+  .opt.correct  { border-color: var(--green) !important; background: #f0fdf4 !important; color: #166534 !important; font-weight: 600; }
+  .opt.wrong    { border-color: var(--red)   !important; background: #fef2f2 !important; color: #991b1b !important; font-weight: 600; }
+  .opt.dimmed   { border-color: var(--border) !important; color: #94a3b8 !important; background: #f8fafc !important; cursor: default; }
+  .opt[disabled] { cursor: default; }
+
+  .feedback-box {
+    margin-top: 16px;
+    padding: 13px 16px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    display: none;
+    animation: fadeIn 0.3s ease both;
+  }
+  .feedback-box.show { display: block; }
+  .feedback-box.correct-fb { background: #f0fdf4; border-left: 4px solid var(--green); }
+  .feedback-box.wrong-fb   { background: #fef2f2; border-left: 4px solid var(--red);   }
+  .feedback-box strong { font-size: 14px; }
+  .feedback-box p { margin-top: 5px; color: var(--muted); }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(6px);} to { opacity:1; transform: translateY(0);} }
+
+  .quiz-footer { padding: 16px 28px 28px; }
+  .btn-confirm, .btn-next {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 14px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+  }
+  .btn-confirm {
+    background: var(--navy);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(13,31,60,0.25);
+  }
+  .btn-confirm:disabled { opacity: 0.35; cursor: default; transform: none !important; box-shadow: none !important; }
+  .btn-confirm:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(13,31,60,0.35); }
+  .btn-next {
+    background: linear-gradient(135deg, var(--navy), var(--blue));
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(26,86,219,0.3);
+    display: none;
+  }
+  .btn-next.show { display: block; }
+  .btn-next:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(26,86,219,0.4); }
+
+  /* ── RESULT ── */
+  .identity-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border);
+  }
+  .id-item {
+    padding: 16px 24px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .id-item:nth-child(even) { border-right: none; }
+  .id-label { font-size: 10px; color: #94a3b8; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 4px; }
+  .id-value { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 800; color: var(--text); }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    border-bottom: 1px solid var(--border);
+  }
+  .stat-box {
+    padding: 22px 16px;
+    text-align: center;
+    border-right: 1px solid var(--border);
+  }
+  .stat-box:last-child { border-right: none; }
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 40px;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; }
+
+  .detail-section { padding: 20px 28px; max-height: 380px; overflow-y: auto; }
+  .detail-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--navy);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--border);
+  }
+  .detail-item {
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    margin-bottom: 8px;
+    animation: fadeIn 0.3s ease both;
+  }
+  .detail-item.c { border-left: 4px solid var(--green); background: #f0fdf4; }
+  .detail-item.w { border-left: 4px solid var(--red);   background: #fef2f2; }
+  .detail-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+  .detail-num { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .detail-verdict { font-size: 12px; font-weight: 700; }
+  .detail-verdict.c { color: #16a34a; }
+  .detail-verdict.w { color: #dc2626; }
+  .detail-q { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+  .detail-a { font-size: 12px; color: var(--muted); }
+  .detail-correct-a { font-size: 12px; color: #16a34a; font-weight: 600; }
+
+  .result-footer { padding: 0 28px 28px; }
+  .btn-print {
+    display: block;
+    width: 100%;
+    padding: 15px;
+    background: linear-gradient(135deg, #059669, var(--green));
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(16,185,129,0.35);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn-print:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(16,185,129,0.45); }
+
+  /* scrollbar */
+  .detail-section::-webkit-scrollbar { width: 5px; }
+  .detail-section::-webkit-scrollbar-track { background: transparent; }
+  .detail-section::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  @media (max-width: 480px) {
+    body { padding: 20px 10px; }
+    .card-header { padding: 28px 20px 24px; }
+    .header-title { font-size: 26px; }
+    .form-body, .quiz-body, .quiz-footer, .detail-section, .result-footer { padding-left: 20px; padding-right: 20px; }
+    .score-display { font-size: 60px; }
+    .id-item { padding: 12px 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- ══════════ SECTION: IDENTITY ══════════ -->
+  <div class="section active" id="sec-identity">
+    <div class="card-header">
+      <div class="badge">Pertemuan ke-3</div>
+      <h1 class="header-title">Kuis ADC pada<br>Sensor IoT</h1>
+      <p class="header-sub">Universitas Bina Sarana Informatika</p>
+    </div>
+    <div class="form-body">
+      <p class="form-section-title">Data Mahasiswa</p>
+      <div class="field">
+        <label for="inp-nama">Nama Lengkap</label>
+        <input type="text" id="inp-nama" placeholder="Masukkan nama lengkap Anda" />
+        <span class="error-msg" id="err-nama">Nama wajib diisi</span>
+      </div>
+      <div class="field">
+        <label for="inp-nim">NIM</label>
+        <input type="text" id="inp-nim" placeholder="Masukkan NIM Anda" />
+        <span class="error-msg" id="err-nim">NIM wajib diisi</span>
+      </div>
+      <div class="field">
+        <label for="inp-kelas">Kelas</label>
+        <input type="text" id="inp-kelas" placeholder="Contoh: 17.6C.04" />
+        <span class="error-msg" id="err-kelas">Kelas wajib diisi</span>
+      </div>
+      <div class="field">
+        <label for="inp-tanggal">Tanggal</label>
+        <input type="date" id="inp-tanggal" />
+        <span class="error-msg" id="err-tanggal">Tanggal wajib diisi</span>
+      </div>
+      <div class="info-banner">
+        <span>📋</span>
+        <span>20 soal pilihan ganda &bull; Feedback langsung &bull; Hasil bisa disimpan ke PDF</span>
+      </div>
+      <button class="btn-primary" onclick="startQuiz()">Mulai Kuis &rarr;</button>
+    </div>
+  </div>
+
+  <!-- ══════════ SECTION: QUIZ ══════════ -->
+  <div class="section" id="sec-quiz">
+    <div class="quiz-topbar">
+      <span class="quiz-name" id="disp-name">—</span>
+      <span class="quiz-counter" id="disp-counter">1 / 20</span>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <div class="quiz-body">
+      <div class="q-label" id="q-label">Soal 1</div>
+      <p class="q-text" id="q-text"></p>
+      <div class="options" id="options-wrap"></div>
+      <div class="feedback-box" id="feedback-box">
+        <strong id="fb-verdict"></strong>
+        <p id="fb-explanation"></p>
+      </div>
+    </div>
+    <div class="quiz-footer">
+      <button class="btn-confirm" id="btn-confirm" disabled onclick="confirmAnswer()">Konfirmasi Jawaban</button>
+      <button class="btn-next" id="btn-next" onclick="nextQuestion()">Soal Berikutnya &rarr;</button>
+    </div>
+  </div>
+
+  <!-- ══════════ SECTION: RESULT ══════════ -->
+  <div class="section" id="sec-result">
+    <div class="card-header" id="result-header">
+      <div class="badge">Hasil Kuis</div>
+      <div class="score-display" id="res-score">0</div>
+      <div style="color:rgba(255,255,255,0.75);font-size:13px;margin-top:6px;position:relative;z-index:1;">Nilai Akhir dari 100</div>
+      <div class="grade-pill" id="res-grade-pill">A</div>
+    </div>
+    <div class="identity-grid" id="res-identity"></div>
+    <div class="stats-row" id="res-stats"></div>
+    <div class="detail-section">
+      <div class="detail-title">Rincian Jawaban</div>
+      <div id="res-detail"></div>
+    </div>
+    <div class="result-footer">
+      <button class="btn-print" onclick="printResult()">🖨️ Simpan / Cetak Hasil ke PDF</button>
+    </div>
+  </div>
+
+</div><!-- .card -->
+
+<script>
+/* ─── DATA ─────────────────────────────────────────────────────────── */
+const QUESTIONS = [
+  { q: "Apa kepanjangan dari ADC dalam konteks sistem sensor IoT?",
+    opts: ["Analog Data Controller","Analog-to-Digital Converter","Advanced Digital Circuit","Automatic Data Converter"],
+    ans: 1, exp: "ADC adalah singkatan dari Analog-to-Digital Converter, yaitu komponen yang mengubah sinyal analog menjadi data digital agar dapat diproses oleh mikrokontroler." },
+
+  { q: "Sensor LM35 menghasilkan output tegangan sebesar berapa per derajat Celsius?",
+    opts: ["5 mV/°C","1 mV/°C","10 mV/°C","100 mV/°C"],
+    ans: 2, exp: "Sensor LM35 menghasilkan 10 mV per °C. Pada suhu 30°C, outputnya adalah 300 mV (0.3V), sesuai rumus Vout = 10 mV × T(°C)." },
+
+  { q: "Pada suhu 30°C, berapa nilai ADC yang dihasilkan Arduino Uno R3 dari sensor LM35?",
+    opts: ["372","93","61","150"],
+    ans: 2, exp: "Arduino Uno memiliki Vref 5V dan resolusi 10-bit (1024 langkah). Nilai ADC = (0.3 / 5) × 1023 ≈ 61." },
+
+  { q: "Berapa resolusi ADC pada mikrokontroler ESP32?",
+    opts: ["8-bit (0-255)","10-bit (0-1023)","12-bit (0-4095)","16-bit (0-65535)"],
+    ans: 2, exp: "ESP32 memiliki resolusi ADC 12-bit, menghasilkan rentang nilai 0 hingga 4095 — lebih detail dibanding Arduino (10-bit)." },
+
+  { q: "Apa fungsi utama tahap Signal Conditioning dalam arsitektur IoT?",
+    opts: ["Mengkonversi sinyal digital ke analog","Membersihkan dan memperkuat sinyal mentah dari sensor","Mengirim data ke cloud","Menyimpan data sensor"],
+    ans: 1, exp: "Signal Conditioning berfungsi membersihkan sinyal dari noise dan memperkuatnya agar Signal-to-Noise Ratio (SNR) meningkat sebelum diproses ADC." },
+
+  { q: "Berapa jumlah channel ADC yang dimiliki ESP32?",
+    opts: ["1 Channel","6 Channel","12 Channel","18 Channel"],
+    ans: 3, exp: "ESP32 memiliki 18 channel ADC, jauh lebih banyak dibanding Arduino Uno (6 channel) dan ESP8266 (hanya 1 channel)." },
+
+  { q: "Dalam analogi sistem biologis manusia, apa padanan dari Microcontroller (MCU) dalam sistem IoT?",
+    opts: ["Indra (Sensing)","Saraf (Transmisi)","Otak Kecil (Pemrosesan Lokal)","Otak Besar (Analisis)"],
+    ans: 2, exp: "MCU dianalogikan sebagai Otak Kecil yang melakukan evaluasi logika cepat secara lokal, seperti cerebellum pada manusia." },
+
+  { q: "Apa mekanisme fisik yang terjadi pada sensor LDR ketika terkena cahaya?",
+    opts: ["Resistansi meningkat secara linear","Tegangan meningkat secara eksponensial","Resistansi turun secara logaritmik","Arus menurun secara linear"],
+    ans: 2, exp: "Efek Photoconductivity: foton cahaya mengeksitasi elektron bebas sehingga resistansi LDR turun secara logaritmik saat intensitas cahaya meningkat." },
+
+  { q: "Berapa tegangan referensi (Vref) Arduino Uno R3?",
+    opts: ["1.0 V","3.3 V","5.0 V","12.0 V"],
+    ans: 2, exp: "Arduino Uno R3 menggunakan tegangan referensi (Vref) sebesar 5.0 V untuk proses konversi ADC." },
+
+  { q: "Apa yang dimaksud dengan 'Ukuran Langkah (ΔV)' pada ADC?",
+    opts: ["Kecepatan sampling ADC","Tegangan maksimal yang bisa dibaca","Representasi tegangan terkecil yang dapat dideteksi","Jumlah bit resolusi ADC"],
+    ans: 2, exp: "Ukuran Langkah (ΔV) adalah tegangan terkecil yang dapat dideteksi ADC. Makin kecil ΔV, makin sensitif sensor membaca perubahan fisik." },
+
+  { q: "Pada studi kasus LM35 di suhu 30°C, berapa nilai ADC yang dihasilkan ESP32?",
+    opts: ["61","93","372","300"],
+    ans: 2, exp: "ESP32 (Vref 3.3V, 12-bit): (0.3 / 3.3) × 4095 ≈ 372. Nilai lebih tinggi karena resolusi 12-bit lebih detail." },
+
+  { q: "Teknik apa yang digunakan untuk mengurangi noise ADC dengan cara mengambil rata-rata banyak sampel?",
+    opts: ["Linearization","Kalibrasi Software","Teknik Averaging (Rata-rata)","Signal Amplification"],
+    ans: 2, exp: "Teknik Averaging mengambil puluhan sampel pembacaan dalam milidetik lalu mencari nilai rata-ratanya untuk menghaluskan noise kelistrikan." },
+
+  { q: "Sensor apa yang mendeteksi gerakan/akselerasi menggunakan teknologi MEMS?",
+    opts: ["LM35","DHT22","MPU6050","HC-SR04"],
+    ans: 2, exp: "Sensor MPU6050 menggunakan mekanisme perubahan kapasitansi MEMS (Micro-Electro-Mechanical Systems) untuk mendeteksi gerakan." },
+
+  { q: "Dalam arsitektur IoT 7 lapisan, apa fungsi lapisan 'Communication Stack'?",
+    opts: ["Mengubah fenomena fisik menjadi sinyal listrik","Memproses data secara lokal","Membawa informasi dari tepi ke pusat (cloud)","Menyimpan dan memproses data berat"],
+    ans: 2, exp: "Communication Stack berfungsi membawa informasi dari edge (perangkat) ke pusat (cloud), dianalogikan seperti saraf transmisi pada manusia." },
+
+  { q: "Mengapa ESP8266 memiliki kompatibilitas IoT yang baik meskipun hanya memiliki 1 channel ADC?",
+    opts: ["Karena resolusinya 12-bit","Karena memiliki WiFi built-in","Karena tegangan referensinya 5V","Karena stabilitasnya tinggi"],
+    ans: 1, exp: "ESP8266 memiliki WiFi built-in yang membuatnya kompatibel untuk proyek IoT, meskipun hanya memiliki 1 channel ADC dengan rentang native 0-1V." },
+
+  { q: "Apa tiga tahap proses kondisioning sinyal yang benar secara berurutan?",
+    opts: ["Filtering → Amplifikasi → Linearization","Amplifikasi → Filtering → Linearization","Linearization → Amplifikasi → Filtering","Amplifikasi → Linearization → Filtering"],
+    ans: 1, exp: "Urutan: (1) Amplifikasi (Op-amp) memperbesar amplitudo, (2) Filtering Low-pass memotong frekuensi tinggi, (3) Linearization meluruskan respons sensor." },
+
+  { q: "Dalam Smart Agriculture IoT, protokol apa yang digunakan untuk mengirim data melintasi ladang berkilometer dengan baterai koin?",
+    opts: ["WiFi","Bluetooth","LoRa","Zigbee"],
+    ans: 2, exp: "LoRa (Long Range) mengirim paket data kecil melintasi jarak jauh dengan konsumsi daya sangat rendah — ideal untuk sensor bertenaga baterai koin." },
+
+  { q: "Apa kesalahan terbesar programmer pemula dalam alur universal mikrokontroler?",
+    opts: ["Tidak menggunakan filter low-pass","Berhenti di tahap ke-3 (Digital) tanpa normalisasi ke tegangan","Menggunakan resolusi ADC yang terlalu tinggi","Tidak menggunakan amplifier"],
+    ans: 1, exp: "Kesalahan terbesar adalah berhenti di angka ADC mentah. Angka ini tidak memiliki arti fisik sebelum dinormalisasi kembali ke bahasa universal: Tegangan." },
+
+  { q: "Sensor DHT11/DHT22 menggunakan mekanisme konversi apa untuk mengukur kelembaban?",
+    opts: ["Efek Piezoelektrik","Efek Hall","Absorpsi air oleh material Polymer","Pantulan gelombang (ToF)"],
+    ans: 2, exp: "Sensor DHT11/DHT22 menggunakan material Polymer yang menyerap air (absorpsi air) sebagai mekanisme konversi kelembaban menjadi sinyal listrik." },
+
+  { q: "Mengapa nilai ADC yang sama dari tiga mikrokontroler berbeda meskipun suhu fisiknya sama?",
+    opts: ["Sensor yang digunakan berbeda","Perbedaan Vref dan resolusi bit masing-masing perangkat keras","Kualitas kabel yang berbeda","Pengaruh suhu ruangan terhadap mikrokontroler"],
+    ans: 1, exp: "Perbedaan terjadi karena Vref dan resolusi bit berbeda: Arduino (5V,10-bit), ESP8266 (3.3V,10-bit), ESP32 (3.3V,12-bit). ADC hanyalah satuan ukuran yang bergantung pada 'penggaris' masing-masing perangkat." },
+];
+
+/* ─── STATE ─────────────────────────────────────────────────────────── */
+let identity = {};
+let currentIdx = 0;
+let selectedOpt = null;
+let answers = [];   // [{selected, correct}]
+
+/* ─── HELPERS ───────────────────────────────────────────────────────── */
+function show(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function formatDate(str) {
+  if (!str) return '—';
+  const d = new Date(str + 'T00:00:00');
+  return d.toLocaleDateString('id-ID', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+}
+
+function getGrade(score) {
+  if (score >= 90) return { letter:'A', label:'Sangat Memuaskan', color:'#10b981' };
+  if (score >= 80) return { letter:'B', label:'Memuaskan',        color:'#3b82f6' };
+  if (score >= 70) return { letter:'C', label:'Cukup',            color:'#f59e0b' };
+  if (score >= 60) return { letter:'D', label:'Kurang',           color:'#f97316' };
+  return                   { letter:'E', label:'Tidak Lulus',      color:'#ef4444' };
+}
+
+/* ─── PHASE 1: IDENTITY ─────────────────────────────────────────────── */
+function startQuiz() {
+  const nama    = document.getElementById('inp-nama').value.trim();
+  const nim     = document.getElementById('inp-nim').value.trim();
+  const kelas   = document.getElementById('inp-kelas').value.trim();
+  const tanggal = document.getElementById('inp-tanggal').value;
+
+  let ok = true;
+  [['nama',nama],['nim',nim],['kelas',kelas],['tanggal',tanggal]].forEach(([k,v]) => {
+    const inp = document.getElementById('inp-'+k);
+    const err = document.getElementById('err-'+k);
+    if (!v) { inp.classList.add('error'); err.classList.add('show'); ok = false; }
+    else    { inp.classList.remove('error'); err.classList.remove('show'); }
+  });
+  if (!ok) return;
+
+  identity = { nama, nim, kelas, tanggal };
+  answers = [];
+  currentIdx = 0;
+  show('sec-quiz');
+  renderQuestion();
+}
+
+/* ─── PHASE 2: QUIZ ─────────────────────────────────────────────────── */
+function renderQuestion() {
+  const q = QUESTIONS[currentIdx];
+  const total = QUESTIONS.length;
+
+  document.getElementById('disp-name').textContent = identity.nama;
+  document.getElementById('disp-counter').textContent = `${currentIdx+1} / ${total}`;
+  document.getElementById('q-label').textContent = `Soal ${currentIdx+1}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('progress-fill').style.width = `${(currentIdx/total)*100}%`;
+
+  // reset
+  selectedOpt = null;
+  document.getElementById('btn-confirm').disabled = true;
+  document.getElementById('btn-confirm').style.display = 'block';
+  document.getElementById('btn-next').classList.remove('show');
+  const fb = document.getElementById('feedback-box');
+  fb.classList.remove('show','correct-fb','wrong-fb');
+
+  // build options
+  const wrap = document.getElementById('options-wrap');
+  wrap.innerHTML = '';
+  q.opts.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.textContent = `${['A','B','C','D'][idx]}. ${opt}`;
+    btn.onclick = () => selectOption(idx);
+    wrap.appendChild(btn);
+  });
+}
+
+function selectOption(idx) {
+  if (document.getElementById('btn-confirm').style.display === 'none') return;
+  selectedOpt = idx;
+  document.querySelectorAll('.opt').forEach((b,i) => {
+    b.classList.toggle('selected', i === idx);
+  });
+  document.getElementById('btn-confirm').disabled = false;
+}
+
+function confirmAnswer() {
+  if (selectedOpt === null) return;
+  const q = QUESTIONS[currentIdx];
+  const isCorrect = selectedOpt === q.ans;
+
+  // style options
+  document.querySelectorAll('.opt').forEach((b,i) => {
+    b.disabled = true;
+    if (i === q.ans)                        b.className = 'opt correct';
+    else if (i === selectedOpt && !isCorrect) b.className = 'opt wrong';
+    else                                    b.className = 'opt dimmed';
+  });
+
+  // feedback
+  const fb = document.getElementById('feedback-box');
+  document.getElementById('fb-verdict').textContent = isCorrect ? '✓ Benar!' : '✗ Salah!';
+  document.getElementById('fb-explanation').textContent = q.exp;
+  fb.classList.add('show', isCorrect ? 'correct-fb' : 'wrong-fb');
+
+  // save answer
+  answers.push({ selected: selectedOpt, correct: isCorrect });
+
+  // toggle buttons
+  document.getElementById('btn-confirm').style.display = 'none';
+  const btnNext = document.getElementById('btn-next');
+  btnNext.textContent = (currentIdx+1 >= QUESTIONS.length) ? 'Lihat Hasil →' : 'Soal Berikutnya →';
+  btnNext.classList.add('show');
+}
+
+function nextQuestion() {
+  currentIdx++;
+  if (currentIdx >= QUESTIONS.length) {
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+/* ─── PHASE 3: RESULT ───────────────────────────────────────────────── */
+function showResult() {
+  const correct = answers.filter(a => a.correct).length;
+  const score   = Math.round((correct / QUESTIONS.length) * 100);
+  const grade   = getGrade(score);
+
+  // header
+  document.getElementById('res-score').textContent = score;
+  const pill = document.getElementById('res-grade-pill');
+  pill.textContent = `${grade.letter} – ${grade.label}`;
+  pill.style.background = grade.color;
+
+  // identity
+  document.getElementById('res-identity').innerHTML = [
+    ['Nama', identity.nama], ['NIM', identity.nim],
+    ['Kelas', identity.kelas], ['Tanggal', formatDate(identity.tanggal)]
+  ].map(([k,v]) => `
+    <div class="id-item">
+      <span class="id-label">${k}</span>
+      <span class="id-value">${v}</span>
+    </div>`).join('');
+
+  // stats
+  document.getElementById('res-stats').innerHTML = [
+    [correct,        '#10b981', 'Benar'],
+    [QUESTIONS.length - correct, '#ef4444', 'Salah'],
+    [QUESTIONS.length,  '#1a56db', 'Total'],
+  ].map(([n,c,l]) => `
+    <div class="stat-box">
+      <div class="stat-num" style="color:${c}">${n}</div>
+      <div class="stat-lbl">${l}</div>
+    </div>`).join('');
+
+  // detail
+  document.getElementById('res-detail').innerHTML = answers.map((a,i) => {
+    const q = QUESTIONS[i];
+    return `
+    <div class="detail-item ${a.correct?'c':'w'}">
+      <div class="detail-row">
+        <span class="detail-num">Soal ${i+1}</span>
+        <span class="detail-verdict ${a.correct?'c':'w'}">${a.correct?'✓ Benar':'✗ Salah'}</span>
+      </div>
+      <div class="detail-q">${q.q}</div>
+      <div class="detail-a">Jawaban Anda: ${['A','B','C','D'][a.selected]}. ${q.opts[a.selected]}</div>
+      ${!a.correct ? `<div class="detail-correct-a">Jawaban Benar: ${['A','B','C','D'][q.ans]}. ${q.opts[q.ans]}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  show('sec-result');
+}
+
+/* ─── PRINT / SAVE PDF ──────────────────────────────────────────────── */
+function printResult() {
+  const correct = answers.filter(a => a.correct).length;
+  const score   = Math.round((correct / QUESTIONS.length) * 100);
+  const grade   = getGrade(score);
+
+  const detailRows = answers.map((a,i) => {
+    const q = QUESTIONS[i];
+    return `
+    <tr class="${a.correct?'row-ok':'row-err'}">
+      <td class="td-num">${i+1}</td>
+      <td>${q.q}</td>
+      <td>${['A','B','C','D'][a.selected]}. ${q.opts[a.selected]}</td>
+      <td>${['A','B','C','D'][q.ans]}. ${q.opts[q.ans]}</td>
+      <td class="td-v">${a.correct?'✓':'✗'}</td>
+    </tr>`;
+  }).join('');
+
+  const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<title>Hasil Kuis – ${identity.nama}</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;900&family=DM+Sans:wght@400;600&display=swap');
+  * { box-sizing: border-box; margin:0; padding:0; }
+  body { font-family: 'DM Sans', Arial, sans-serif; color: #1a2340; background: #fff; padding: 0; font-size: 13px; }
+
+  .hdr { background: linear-gradient(135deg, #0d1f3c, #1a56db); color:#fff; padding: 28px 36px; }
+  .hdr-top { display:flex; justify-content:space-between; align-items:flex-start; }
+  .hdr h1 { font-family:'Syne',sans-serif; font-size:22px; font-weight:900; line-height:1.2; }
+  .hdr p  { font-size:12px; opacity:0.75; margin-top:4px; }
+  .score-block { text-align:right; }
+  .score-big { font-family:'Syne',sans-serif; font-size:56px; font-weight:900; line-height:1; }
+  .score-lbl  { font-size:11px; opacity:0.7; }
+  .grade-chip { display:inline-block; margin-top:6px; padding:5px 18px; border-radius:999px; font-family:'Syne',sans-serif; font-size:13px; font-weight:800; color:#fff; }
+
+  .section { padding: 20px 36px; }
+  .section-title { font-family:'Syne',sans-serif; font-size:11px; font-weight:900; letter-spacing:2px; text-transform:uppercase; color:#64748b; border-bottom:2px solid #e2e8f0; padding-bottom:6px; margin-bottom:14px; }
+
+  .identity-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .id-item { padding:10px 14px; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0; }
+  .id-label { font-size:10px; color:#94a3b8; font-weight:700; text-transform:uppercase; letter-spacing:1px; display:block; margin-bottom:3px; }
+  .id-val   { font-family:'Syne',sans-serif; font-size:14px; font-weight:800; color:#1a2340; }
+
+  .stats-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .stat { text-align:center; padding:14px; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0; }
+  .stat-n { font-family:'Syne',sans-serif; font-size:36px; font-weight:900; line-height:1; }
+  .stat-l { font-size:10px; color:#64748b; margin-top:3px; text-transform:uppercase; letter-spacing:1px; font-weight:600; }
+
+  table { width:100%; border-collapse:collapse; }
+  th { background:#1a2340; color:#fff; padding:9px 10px; font-family:'Syne',sans-serif; font-size:11px; font-weight:800; letter-spacing:0.5px; text-align:left; }
+  td { padding:8px 10px; border-bottom:1px solid #e2e8f0; vertical-align:top; font-size:12px; line-height:1.5; }
+  .row-ok { background:#f0fdf4; }
+  .row-err{ background:#fef2f2; }
+  .td-num { font-family:'Syne',sans-serif; font-weight:800; text-align:center; width:30px; }
+  .td-v   { text-align:center; font-weight:700; width:30px; }
+  .row-ok .td-v { color:#16a34a; }
+  .row-err .td-v{ color:#dc2626; }
+
+  .footer { text-align:center; padding:16px 36px; font-size:11px; color:#94a3b8; border-top:1px solid #e2e8f0; }
+  @media print {
+    body { padding:0; }
+    table { page-break-inside:auto; }
+    tr { page-break-inside:avoid; }
+  }
+</style>
+</head>
+<body>
+  <div class="hdr">
+    <div class="hdr-top">
+      <div>
+        <h1>Hasil Kuis<br>ADC pada Sensor IoT</h1>
+        <p>Pertemuan ke-3 &bull; Universitas Bina Sarana Informatika</p>
+      </div>
+      <div class="score-block">
+        <div class="score-big">${score}</div>
+        <div class="score-lbl">Nilai dari 100</div>
+        <div class="grade-chip" style="background:${grade.color}">${grade.letter} – ${grade.label}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Data Mahasiswa</div>
+    <div class="identity-grid">
+      <div class="id-item"><span class="id-label">Nama</span><span class="id-val">${identity.nama}</span></div>
+      <div class="id-item"><span class="id-label">NIM</span><span class="id-val">${identity.nim}</span></div>
+      <div class="id-item"><span class="id-label">Kelas</span><span class="id-val">${identity.kelas}</span></div>
+      <div class="id-item"><span class="id-label">Tanggal</span><span class="id-val">${formatDate(identity.tanggal)}</span></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Ringkasan</div>
+    <div class="stats-row">
+      <div class="stat"><div class="stat-n" style="color:#10b981">${correct}</div><div class="stat-l">Jawaban Benar</div></div>
+      <div class="stat"><div class="stat-n" style="color:#ef4444">${QUESTIONS.length-correct}</div><div class="stat-l">Jawaban Salah</div></div>
+      <div class="stat"><div class="stat-n" style="color:#1a56db">${QUESTIONS.length}</div><div class="stat-l">Total Soal</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Rincian Jawaban</div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Pertanyaan</th>
+          <th>Jawaban Anda</th>
+          <th>Jawaban Benar</th>
+          <th>✓/✗</th>
+        </tr>
+      </thead>
+      <tbody>${detailRows}</tbody>
+    </table>
+  </div>
+
+  <div class="footer">Dicetak dari Aplikasi Kuis Digital – Sistem Instrumentasi BSI &bull; ${new Date().toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</div>
+</body>
+</html>`;
+
+  const win = window.open('','_blank');
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  setTimeout(() => win.print(), 600);
+}
+
+/* ─── INIT: set today's date ─────────────────────────────────────────── */
+document.getElementById('inp-tanggal').value = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>
